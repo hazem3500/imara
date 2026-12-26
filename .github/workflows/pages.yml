@@ -20,6 +20,9 @@ jobs:
       - name: Push site/ to the gh-pages branch
         run: |
           cd site
+          # a new cache name per release, so phones pick up every change
+          sed -i "s/const VERSION = 'imara-[^']*'/const VERSION = 'imara-${GITHUB_SHA::7}'/" sw.js
+          grep -q "imara-${GITHUB_SHA::7}" sw.js
           touch .nojekyll
           git init -q -b gh-pages
           git add -A
