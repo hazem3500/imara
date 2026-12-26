@@ -1,6 +1,6 @@
 // Keeps the app working without internet. Saved months live in the page's own storage,
 // which a new version of this file never touches.
-const VERSION = 'imara-v3';
+const VERSION = 'imara-v4';
 const FILES = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'lib/arabic.js', 'lib/model.js', 'lib/store.js', 'lib/link.js', 'lib/receipt.js',
