@@ -1,0 +1,10 @@
+{
+  "name": "imara",
+  "private": true,
+  "type": "module",
+  "description": "Monthly building accounts, Arabic, offline. Static files in site/, no build step.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "serve": "python3 -m http.server 8080 -d site"
+  }
+}
