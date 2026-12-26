@@ -81,7 +81,8 @@ test('older saved data opens in this version without losing months', () => {
   const m = migrate(old);
   assert.equal(m.schema, 1);
   assert.deepEqual(m.months.map((x) => x.id), ['2026-12', '2027-01']);
-  assert.deepEqual(m.months[1].receipts, []);
+  assert.deepEqual(m.months[1].receipts.map((r) => r.personId), m.months[1].people.map((p) => p.id));
+  assert.deepEqual(m.months[0].receipts, s.months[0].receipts); // older months stay as written
   assert.deepEqual(m.someFutureField, { keep: true });
   assert.equal(grandTotal(m.months[1]), grandTotal(s.months[0]));
 });
@@ -105,4 +106,32 @@ test('receipt values always show Arabic digits', () => {
   assert.equal(arabicDigits('12/3'), '١٢/٣');
   assert.equal(arabicDigits('۴۵ شارع'), '٤٥ شارع');
   assert.equal(arabicDigits('٧ ب'), '٧ ب');
+});
+
+import { receiptsForAll } from '../site/lib/model.js';
+import { decideImport, stateFromPayload, payloadFor } from '../site/lib/store.js';
+
+test('every resident gets a receipt once, with stable ids, and deletions stay deleted', () => {
+  const m = sampleState().months[0];
+  const before = m.receipts.length;
+  receiptsForAll(m);
+  const linked = new Set(m.receipts.map((r) => r.personId).filter(Boolean));
+  assert.ok(m.people.every((p) => linked.has(p.id)));
+  const ids = m.receipts.map((r) => r.id);
+  m.receipts.pop();
+  receiptsForAll(m);
+  assert.equal(m.receipts.length, ids.length - 1);
+  assert.deepEqual(migrate(sampleState()).months[0].receipts.map((r) => r.id), ids);
+  assert.ok(ids.length >= before);
+});
+
+test('a private link opened by an earlier version stays seen after the receipts change', () => {
+  const raw = sampleState();
+  const oldFp = fingerprint(raw); // what an earlier version stored for this link
+  const incoming = stateFromPayload(payloadFor(sampleState(), 'share'));
+  const local = migrate(sampleState());
+  local.months[0].people[0].name = 'تغيير';
+  assert.equal(decideImport(local, incoming, [oldFp]), 'ignore');
+  assert.equal(decideImport(local, incoming, []), 'ask');
+  assert.equal(decideImport(migrate(sampleState()), incoming, []), 'ignore');
 });

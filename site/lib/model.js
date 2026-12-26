@@ -141,6 +141,22 @@ export function receiptFields(state, month, r) {
   };
 }
 
+/**
+ * Every resident gets a receipt. Runs once per month (deletions stay deleted). Ids come from the
+ * person, so opening the same private link twice gives identical data.
+ */
+export function receiptsForAll(month) {
+  if (month.allReceipts) return month;
+  const have = new Set(month.receipts.map((r) => r.personId).filter(Boolean));
+  const added = month.people.filter((p) => !have.has(p.id)).map((p) => ({
+    id: 'r-' + p.id, personId: p.id, amountFrom: 'total', amount: null, tenant: '', what: 'شقة', number: '',
+  }));
+  // (autoReceipt below recognises these while nobody has changed them.)
+  month.receipts.push(...added);
+  month.allReceipts = true;
+  return month;
+}
+
 // ---------- months ----------
 
 export function latestMonth(state) {
@@ -203,19 +219,33 @@ export function migrate(raw) {
     for (const b of m.bills) { b.amounts ||= [null]; b.hint ||= []; }
   }
   s.months.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  // Old months stay as they were written; the month being worked on gets a receipt per resident.
+  if (s.months.length) receiptsForAll(s.months[s.months.length - 1]);
   // Future schema numbers are left as they are, so an older app never rewrites newer data.
   return s;
 }
 
 /** Same content, ignoring when it was saved. */
 export function sameData(a, b) {
-  const strip = (s) => JSON.stringify({ ...s, updatedAt: 0, seen: undefined });
-  return strip(a) === strip(b);
+  return contentKey(a) === contentKey(b);
+}
+
+// A receipt added automatically for a resident and never changed.
+const autoReceipt = (r) => r.id === 'r-' + r.personId && r.amountFrom === 'total' && r.amount == null && !r.tenant
+  && r.what === 'شقة' && !r.number && Object.keys(r).length === 7;
+
+// The content that matters for "is this the same data": not the save time, and not the receipts
+// added automatically, so a link opened before this change still counts as the same link.
+function contentKey(s) {
+  const months = Array.isArray(s.months)
+    ? s.months.map((m) => ({ ...m, allReceipts: undefined, receipts: m.receipts?.filter((r) => !autoReceipt(r)) }))
+    : s.months;
+  return JSON.stringify({ ...s, months, updatedAt: 0, seen: undefined });
 }
 
 /** Short fingerprint of a state's content. */
 export function fingerprint(s) {
-  const str = JSON.stringify({ ...s, updatedAt: 0, seen: undefined });
+  const str = contentKey(s);
   let h1 = 0x811c9dc5, h2 = 0x12345;
   for (let i = 0; i < str.length; i++) {
     const c = str.charCodeAt(i);

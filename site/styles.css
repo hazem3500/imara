@@ -63,7 +63,7 @@ body {
   margin: 0; min-height: 100dvh; background: var(--background); color: var(--foreground);
   font-family: Vazir, system-ui, sans-serif; font-weight: 400; line-height: 1.65;
   -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none;
-  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: antialiased;
 }
 button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }
 button { -webkit-user-select: none; user-select: none; }
@@ -95,6 +95,8 @@ h1, h2, h3 { font-weight: 500; }
 .status { display: inline-flex; align-items: center; gap: .4rem; height: 1.75rem; padding: 0 .65rem; border: 1px solid var(--border); border-radius: 99px; font-size: .78rem; color: var(--muted-foreground); background: var(--card); white-space: nowrap; }
 .status .dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--ok); transition: background-color .2s; }
 .status.pending .dot { background: var(--warn); }
+.status { opacity: 0; visibility: hidden; transition: opacity .2s ease-out, visibility .2s; }
+.status.show { opacity: 1; visibility: visible; }
 
 .page-head { display: flex; flex-direction: column; gap: .15rem; padding-top: .25rem; }
 .eyebrow { color: var(--muted-foreground); font-size: .85rem; font-weight: 500; }
@@ -319,15 +321,28 @@ dialog.wide { width: calc(100vw - 1rem); max-width: 60rem; }
   body { background: #fff; color: #000; }
   body > *:not(#print-area) { display: none !important; }
   #print-area { display: block !important; }
-  .print-receipts .print-page { display: flex; flex-direction: column; align-items: center; gap: 9mm; padding-top: 4mm; break-after: page; }
+  /* Three receipts flush on the page. Thin crop ticks sit outside each cut line, and a faint
+     dashed line runs between receipts, like a printer's sheet. */
+  .print-receipts .print-page { display: flex; flex-direction: column; align-items: center; padding-top: 8mm; break-after: page; }
   .print-receipts .print-page:last-child { break-after: auto; }
-  .print-receipts .slot { position: relative; width: 160mm; outline: .3mm dashed #888; outline-offset: 0; break-inside: avoid; }
+  .print-receipts .slot { position: relative; width: 160mm; break-inside: avoid; }
+  .print-receipts .slot + .slot { border-top: .2mm dashed #b5b5b5; }
   .print-receipts .slot img { width: 100%; height: auto; display: block; }
-  .print-receipts .cm { position: absolute; width: 5mm; height: 5mm; border: 0 solid #000; }
-  .print-receipts .cm.tl { top: -6mm; right: -6mm; border-bottom-width: .3mm; border-left-width: .3mm; }
-  .print-receipts .cm.tr { top: -6mm; left: -6mm; border-bottom-width: .3mm; border-right-width: .3mm; }
-  .print-receipts .cm.bl { bottom: -6mm; right: -6mm; border-top-width: .3mm; border-left-width: .3mm; }
-  .print-receipts .cm.br { bottom: -6mm; left: -6mm; border-top-width: .3mm; border-right-width: .3mm; }
+  .print-receipts .cm { position: absolute; width: 6mm; height: 0; border-top: .25mm solid #222; }
+  .print-receipts .cm.tl, .print-receipts .cm.tr { top: 0; }
+  .print-receipts .cm.bl, .print-receipts .cm.br { bottom: 0; }
+  .print-receipts .cm.tl, .print-receipts .cm.bl { right: -8mm; }
+  .print-receipts .cm.tr, .print-receipts .cm.br { left: -8mm; }
+  .print-receipts .slot + .slot .cm.tl, .print-receipts .slot + .slot .cm.tr { top: -.2mm; }
+  /* Vertical ticks above the first receipt and below the last one mark the side cuts. */
+  .print-receipts .slot:first-child .cm.tl::after, .print-receipts .slot:first-child .cm.tr::after,
+  .print-receipts .slot:last-child .cm.bl::after, .print-receipts .slot:last-child .cm.br::after {
+    content: ''; position: absolute; width: 0; height: 6mm; border-left: .25mm solid #222;
+  }
+  .print-receipts .slot:first-child .cm.tl::after { left: -2mm; top: -8mm; }
+  .print-receipts .slot:first-child .cm.tr::after { right: -2mm; top: -8mm; }
+  .print-receipts .slot:last-child .cm.bl::after { left: -2mm; top: 2mm; }
+  .print-receipts .slot:last-child .cm.br::after { right: -2mm; top: 2mm; }
   .print-table-page h1 { text-align: center; font-size: 18pt; margin: 2mm 0 4mm; }
   .print-bills { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1mm 8mm; font-size: 11pt; }
   .print-bills .pen { font-family: Ruqaa, serif; font-size: 15pt; color: #1f3b8f; }
@@ -344,9 +359,10 @@ dialog.wide { width: calc(100vw - 1rem); max-width: 60rem; }
 .step-mark.now { border-color: var(--foreground); color: var(--foreground); }
 .month-switch { display: flex; align-items: center; gap: .25rem; }
 .month-switch h1 { flex: 1; text-align: center; font-size: 1.3rem; }
-.view-switch { position: sticky; top: calc(3.6rem + env(safe-area-inset-top)); z-index: 4; }
+.view-switch { position: relative; }
 .quick { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-.quick .btn { justify-content: flex-start; min-height: 3.25rem; }
+.quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.quick .btn { justify-content: flex-start; min-height: 3.25rem; min-width: 0; white-space: normal; text-align: start; line-height: 1.3; }
 .card-title-row { display: flex; align-items: center; gap: .5rem; }
 .input.bare { border-color: transparent; background: transparent; padding-inline: .25rem; margin-inline: -.25rem; min-height: 2.5rem; }
 .input.bare:focus { border-color: var(--input); background: var(--card); }
@@ -396,3 +412,19 @@ dialog.wide { width: calc(100vw - 1rem); max-width: 60rem; }
 #toast.has-action { padding-block: .5rem; }
 #toast .btn .svg { width: 16px; height: 16px; }
 .bill > .hint { margin-top: -.35rem; }
+
+/* Receipt card: share, print and edit on one row. */
+.receipt-card .receipt-meta { padding: .7rem 1rem 0; }
+.receipt-card .row-title { font-size: 1rem; }
+.receipt-card .card-foot { display: grid; grid-template-columns: 1fr 1fr auto; gap: .5rem; padding: .6rem 1rem .8rem; }
+.receipt-card .card-foot .btn { padding-inline: .5rem; min-width: 0; min-height: 2.6rem; }
+.receipt-card .card-foot .btn.icon { width: 2.75rem; }
+/* While the on-paper editor is open, the same form below would show twice. */
+.screen.docked .receipt-form, .screen.docked .sheet-help ~ * { display: none; }
+/* Print-all stays in reach above the tabs. */
+.tab-action {
+  position: sticky; bottom: calc(3.6rem + 1px + env(safe-area-inset-bottom)); z-index: 4;
+  margin: 0 -1rem; padding: .75rem 1rem; background: var(--background); border-top: 1px solid var(--border);
+}
+.screen:has(> .tab-action) { padding-bottom: calc(3.6rem + 1px + env(safe-area-inset-bottom)); }
+@media print { .tab-action { display: none; } }
