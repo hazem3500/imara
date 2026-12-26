@@ -142,8 +142,16 @@ function undo() {
   toast('رجعنا آخر تغيير.');
 }
 
-function showSaved(done) {
+// "Saved" only shows for a moment after a change; saving is automatic, so it stays out of the way.
+let savedTimer, savedVisible = false;
+function showSaved(done, flash = true) {
+  if (flash) {
+    savedVisible = true;
+    clearTimeout(savedTimer);
+    if (done) savedTimer = setTimeout(() => { savedVisible = false; document.querySelectorAll('.status').forEach((el) => el.classList.remove('show')); }, 1600);
+  }
   document.querySelectorAll('.status').forEach((el) => {
+    el.classList.toggle('show', savedVisible);
     el.classList.toggle('pending', !done);
     el.lastChild.textContent = done ? 'اتحفظ' : 'بيتحفظ…';
   });
@@ -297,7 +305,7 @@ function render() {
   }
   app.replaceChildren(screen);
   if (state?.months.length && TABS.includes(route.view)) app.append(tabBar(route.view));
-  showSaved(true);
+  showSaved(true, false);
 }
 
 function welcome() {

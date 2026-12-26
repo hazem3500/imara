@@ -95,6 +95,8 @@ h1, h2, h3 { font-weight: 500; }
 .status { display: inline-flex; align-items: center; gap: .4rem; height: 1.75rem; padding: 0 .65rem; border: 1px solid var(--border); border-radius: 99px; font-size: .78rem; color: var(--muted-foreground); background: var(--card); white-space: nowrap; }
 .status .dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--ok); transition: background-color .2s; }
 .status.pending .dot { background: var(--warn); }
+.status { opacity: 0; visibility: hidden; transition: opacity .2s ease-out, visibility .2s; }
+.status.show { opacity: 1; visibility: visible; }
 
 .page-head { display: flex; flex-direction: column; gap: .15rem; padding-top: .25rem; }
 .eyebrow { color: var(--muted-foreground); font-size: .85rem; font-weight: 500; }
