@@ -321,15 +321,28 @@ dialog.wide { width: calc(100vw - 1rem); max-width: 60rem; }
   body { background: #fff; color: #000; }
   body > *:not(#print-area) { display: none !important; }
   #print-area { display: block !important; }
-  .print-receipts .print-page { display: flex; flex-direction: column; align-items: center; gap: 9mm; padding-top: 4mm; break-after: page; }
+  /* Three receipts flush on the page. Thin crop ticks sit outside each cut line, and a faint
+     dashed line runs between receipts, like a printer's sheet. */
+  .print-receipts .print-page { display: flex; flex-direction: column; align-items: center; padding-top: 8mm; break-after: page; }
   .print-receipts .print-page:last-child { break-after: auto; }
-  .print-receipts .slot { position: relative; width: 160mm; outline: .3mm dashed #888; outline-offset: 0; break-inside: avoid; }
+  .print-receipts .slot { position: relative; width: 160mm; break-inside: avoid; }
+  .print-receipts .slot + .slot { border-top: .2mm dashed #b5b5b5; }
   .print-receipts .slot img { width: 100%; height: auto; display: block; }
-  .print-receipts .cm { position: absolute; width: 5mm; height: 5mm; border: 0 solid #000; }
-  .print-receipts .cm.tl { top: -6mm; right: -6mm; border-bottom-width: .3mm; border-left-width: .3mm; }
-  .print-receipts .cm.tr { top: -6mm; left: -6mm; border-bottom-width: .3mm; border-right-width: .3mm; }
-  .print-receipts .cm.bl { bottom: -6mm; right: -6mm; border-top-width: .3mm; border-left-width: .3mm; }
-  .print-receipts .cm.br { bottom: -6mm; left: -6mm; border-top-width: .3mm; border-right-width: .3mm; }
+  .print-receipts .cm { position: absolute; width: 6mm; height: 0; border-top: .25mm solid #222; }
+  .print-receipts .cm.tl, .print-receipts .cm.tr { top: 0; }
+  .print-receipts .cm.bl, .print-receipts .cm.br { bottom: 0; }
+  .print-receipts .cm.tl, .print-receipts .cm.bl { right: -8mm; }
+  .print-receipts .cm.tr, .print-receipts .cm.br { left: -8mm; }
+  .print-receipts .slot + .slot .cm.tl, .print-receipts .slot + .slot .cm.tr { top: -.2mm; }
+  /* Vertical ticks above the first receipt and below the last one mark the side cuts. */
+  .print-receipts .slot:first-child .cm.tl::after, .print-receipts .slot:first-child .cm.tr::after,
+  .print-receipts .slot:last-child .cm.bl::after, .print-receipts .slot:last-child .cm.br::after {
+    content: ''; position: absolute; width: 0; height: 6mm; border-left: .25mm solid #222;
+  }
+  .print-receipts .slot:first-child .cm.tl::after { left: -2mm; top: -8mm; }
+  .print-receipts .slot:first-child .cm.tr::after { right: -2mm; top: -8mm; }
+  .print-receipts .slot:last-child .cm.bl::after { left: -2mm; top: 2mm; }
+  .print-receipts .slot:last-child .cm.br::after { right: -2mm; top: 2mm; }
   .print-table-page h1 { text-align: center; font-size: 18pt; margin: 2mm 0 4mm; }
   .print-bills { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1mm 8mm; font-size: 11pt; }
   .print-bills .pen { font-family: Ruqaa, serif; font-size: 15pt; color: #1f3b8f; }
@@ -401,8 +414,11 @@ dialog.wide { width: calc(100vw - 1rem); max-width: 60rem; }
 .bill > .hint { margin-top: -.35rem; }
 
 /* Receipt card: share, print and edit on one row. */
-.receipt-card .card-foot { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: .5rem; }
-.receipt-card .card-foot .btn { padding-inline: .5rem; min-width: 0; }
+.receipt-card .receipt-meta { padding: .7rem 1rem 0; }
+.receipt-card .row-title { font-size: 1rem; }
+.receipt-card .card-foot { display: grid; grid-template-columns: 1fr 1fr auto; gap: .5rem; padding: .6rem 1rem .8rem; }
+.receipt-card .card-foot .btn { padding-inline: .5rem; min-width: 0; min-height: 2.6rem; }
+.receipt-card .card-foot .btn.icon { width: 2.75rem; }
 /* While the on-paper editor is open, the same form below would show twice. */
 .screen.docked .receipt-form, .screen.docked .sheet-help ~ * { display: none; }
 /* Print-all stays in reach above the tabs. */

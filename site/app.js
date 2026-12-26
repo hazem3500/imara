@@ -493,7 +493,10 @@ function personSub(m, p) {
 function addPerson(m) {
   const p = { id: uid('p'), name: '', cells: {} };
   for (const c of m.columns) p.cells[c.id] = c.bill ? AUTO : '';
-  change(() => m.people.push(p), { redraw: false });
+  change(() => {
+    m.people.push(p);
+    m.receipts.push({ id: 'r-' + p.id, personId: p.id, amountFrom: 'total', amount: null, tenant: '', what: 'شقة', number: '' });
+  }, { redraw: false });
   go('person', { id: p.id });
   setTimeout(() => app.querySelector('.input.title')?.focus(), 50);
 }
@@ -604,7 +607,7 @@ function receiptsScreen(m) {
       h('div', { class: 'card-foot' },
         h('button', { class: 'btn', onclick: () => shareReceipt(m, r) }, icon('share'), 'ابعت صورة'),
         h('button', { class: 'btn', onclick: () => printReceipt(m, r) }, icon('print'), 'اطبع'),
-        h('button', { class: 'btn ghost', onclick: () => go('receipt', { id: r.id }) }, icon('edit'), 'عدّل')));
+        h('button', { class: 'btn icon', 'aria-label': 'عدّل الإيصال', title: 'عدّل', onclick: () => go('receipt', { id: r.id }) }, icon('edit'))));
   });
   return h('main', { class: 'screen' },
     topBar(monthTitle(m), { tab: true }),
@@ -612,7 +615,6 @@ function receiptsScreen(m) {
     missingBillsNote(m),
     copyReminder(m),
     list.length ? list : h('div', { class: 'card card-pad center muted' }, 'مفيش إيصالات الشهر ده لسه.'),
-    h('p', { class: 'muted small' }, 'زي الورق، الإيصالات للمحلات اللي بتدفع إيجار بس. لو ساكن تاني محتاج إيصال، اعمله من هنا.'),
     h('div', { class: 'quick' },
       h('button', { class: 'btn', onclick: () => pickPersonForReceipt(m) }, icon('users'), 'إيصال لساكن'),
       h('button', { class: 'btn', onclick: () => addReceipt(m, null) }, icon('plus'), 'إيصال لحد تاني')),

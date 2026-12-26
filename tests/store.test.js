@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeStore, decideImport, payloadFor, stateFromPayload } from '../site/lib/store.js';
 import { encodePayload, decodePayload } from '../site/lib/link.js';
-import { fingerprint } from '../site/lib/model.js';
+import { fingerprint, migrate } from '../site/lib/model.js';
 import { sampleState } from './fixture.js';
 
 function memoryStorage() {
@@ -50,7 +50,7 @@ test('links carry data both plain and packed', async () => {
     const enc = await encodePayload(payloadFor(s, 'seed'), { compress });
     assert.match(enc, compress ? /^d=z\./ : /^d=j\./);
     const back = stateFromPayload(await decodePayload('https://example.test/#' + enc));
-    assert.deepEqual(back.months, s.months);
+    assert.deepEqual(back.months, migrate(sampleState()).months);
   }
 });
 
