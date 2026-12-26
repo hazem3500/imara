@@ -302,7 +302,7 @@ function welcome() {
   return h('main', { class: 'screen welcome' },
     h('div', { class: 'brand' },
       h('img', { src: 'icons/icon.svg', alt: '', width: 64, height: 64 }),
-      h('h1', {}, 'عمارة'),
+      h('h1', {}, 'العمارة'),
       h('p', { class: 'muted' }, 'حسابات العمارة كل شهر: الفواتير والسكان والإيصالات.')),
     standalone ? h('div', { class: 'card card-pad' },
       h('h2', {}, 'مفيش حسابات هنا لسه'),
@@ -903,7 +903,7 @@ function monthsScreen() {
 
 function downloadBackup() {
   const blob = new Blob([JSON.stringify(payloadFor(state, 'backup'))], { type: 'application/json' });
-  const name = `عمارة-نسخة-${latestMonth(state).id}.json`;
+  const name = `العمارة-نسخة-${latestMonth(state).id}.json`;
   const file = new File([blob], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     navigator.share({ files: [file], title: 'نسخة حسابات العمارة' }).catch(() => {});
@@ -921,7 +921,7 @@ function importFileButton(label, size = '') {
       const incoming = stateFromPayload(JSON.parse(await file.text()));
       if (!incoming) throw new Error('bad');
       offerImport(incoming, 'file');
-    } catch { toast('الملف ده مش نسخة من عمارة.'); }
+    } catch { toast('الملف ده مش نسخة من العمارة.'); }
   } });
   return h('label', { class: 'btn ' + size }, icon('upload'), label, inp);
 }

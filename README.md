@@ -1,4 +1,4 @@
-# عمارة (Imara)
+# العمارة (Imara)
 
 The monthly building accounts as a small Arabic phone app: the bills, who pays what, the totals, and the rent receipts, the same as the paper the family fills in each month.
 
