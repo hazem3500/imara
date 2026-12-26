@@ -604,10 +604,12 @@ function receiptsScreen(m) {
     missingBillsNote(m),
     copyReminder(m),
     list.length ? list : h('div', { class: 'card card-pad center muted' }, 'مفيش إيصالات الشهر ده لسه.'),
-    m.receipts.length > 1 ? h('button', { class: 'btn primary lg block', onclick: () => printReceipts(m, m.receipts) }, icon('print'), 'اطبع كل الإيصالات (', ar(3), ' في الورقة)') : null,
+    h('p', { class: 'muted small' }, 'زي الورق، الإيصالات للمحلات اللي بتدفع إيجار بس. لو ساكن تاني محتاج إيصال، اعمله من هنا.'),
     h('div', { class: 'quick' },
       h('button', { class: 'btn', onclick: () => pickPersonForReceipt(m) }, icon('users'), 'إيصال لساكن'),
-      h('button', { class: 'btn', onclick: () => addReceipt(m, null) }, icon('plus'), 'لحد مش في الجدول')),
+      h('button', { class: 'btn', onclick: () => addReceipt(m, null) }, icon('plus'), 'إيصال لحد تاني')),
+    m.receipts.length > 1 ? h('div', { class: 'tab-action' },
+      h('button', { class: 'btn primary lg block', onclick: () => printReceipts(m, m.receipts) }, icon('print'), 'اطبع كل الإيصالات (', ar(m.receipts.length), ')')) : null,
   );
 }
 
@@ -615,7 +617,9 @@ function pickPersonForReceipt(m) {
   const dlg = sheetDialog(
     h('h2', {}, 'الإيصال لمين؟'),
     h('ul', { class: 'list card' }, m.people.map((p) => h('li', {}, h('button', { class: 'row', onclick: () => { dlg.close(); addReceipt(m, p.id); } },
-      h('span', { class: 'row-main' }, h('span', { class: 'row-title' }, p.name)), h('span', { class: 'row-num' }, ar(rowTotal(m, p))))))),
+      h('span', { class: 'row-main' }, h('span', { class: 'row-title' }, p.name),
+        m.receipts.some((r) => r.personId === p.id) ? h('span', { class: 'row-sub' }, 'عنده إيصال') : null),
+      h('span', { class: 'row-num' }, ar(rowTotal(m, p))))))),
     h('button', { class: 'btn lg block', onclick: () => dlg.close() }, 'إلغاء'));
 }
 
@@ -644,6 +648,16 @@ const RFIXED = {
   year: 'السنة بتيجي من الشهر.',
 };
 const keyOf = (k) => (k.startsWith('stub') ? (k.replace(/^stub[-_.]?/, '').toLowerCase() || k) : k);
+
+// A receipt text field that shows what will print. Emptying it goes back to the default.
+function receiptText(m, r, key, prefix, set) {
+  const f = RFIELDS[key];
+  const now = () => { const v = receiptFields(state, m, r)[key]; return typeof v === 'number' ? ar(v) : v ?? ''; };
+  const inp = textInput({ value: now(), key: prefix + key + r.id, label: f.label, placeholder: f.ph || '', onValue: set || ((val) => { r[key] = val; }) });
+  if (f.numeric) inp.setAttribute('inputmode', 'numeric');
+  inp.addEventListener('blur', () => { if (!inp.value.trim()) inp.value = now(); });
+  return inp;
+}
 
 function receiptScreen(m, id) {
   const r = m.receipts.find((x) => x.id === id);
@@ -686,7 +700,6 @@ function receiptScreen(m, id) {
     route.field = key;
     dock?.remove();
     const f = RFIELDS[key];
-    const fields = receiptFields(state, m, r);
     let control;
     if (key === 'amount') {
       control = h('div', { class: 'field' },
@@ -699,12 +712,8 @@ function receiptScreen(m, id) {
           : h('div', { class: 'result' }, h('span', { class: 'hint' }, r.amountFrom === 'rent' ? 'من عمود الإيجار' : 'من إجمالي الشهر في الجدول'), h('strong', {}, pounds(receiptAmount(m, r)))));
     } else if (key === 'location') {
       control = textInput({ value: state.building.address, key: 'baddr-r', label: f.label, onValue: (v) => { state.building.address = v; } });
-    } else if (key === 'tenant') {
-      control = textInput({ value: r.tenant || '', key: 'rt' + r.id, label: f.label, placeholder: p ? p.name : 'الاسم بالكامل', onValue: (v) => { r.tenant = v; } });
     } else {
-      const v = r[key];
-      control = textInput({ value: typeof v === 'number' ? ar(v) : v ?? '', key: 'r' + key + r.id, label: f.label, placeholder: f.ph || fields[key] || '', onValue: (val) => { r[key] = val; } });
-      if (f.numeric) control.setAttribute('inputmode', 'numeric');
+      control = receiptText(m, r, key, 'r');
     }
     const i = RORDER.indexOf(key);
     const nextKey = RORDER[i + 1];
@@ -718,6 +727,7 @@ function receiptScreen(m, id) {
           nextKey ? h('button', { class: 'btn primary', onclick: () => openField(nextKey) }, 'اللي بعده', icon('left'))
             : h('button', { class: 'btn primary', onclick: closeField }, icon('check'), 'خلصت'))));
     document.body.append(dock);
+    app.querySelector('.screen')?.classList.add('docked');
     app.querySelector('.foot')?.setAttribute('hidden', '');
     draw();
     const inp = dock.querySelector('input');
@@ -729,20 +739,15 @@ function receiptScreen(m, id) {
   function closeField() {
     active = null; route.field = null;
     dock?.remove(); dock = null;
+    app.querySelector('.screen')?.classList.remove('docked');
     saveNow();
     render();
   }
   if (active) setTimeout(() => openField(active), 0);
 
   // The same fields as a plain form under the paper, for whoever finds that easier.
-  const fields = receiptFields(state, m, r);
   const row = (key, control) => h('label', { class: 'form-row' }, h('span', { class: 'label' }, RFIELDS[key].label), control);
-  const txt = (key, extra = {}) => {
-    const v = r[key];
-    const inp = textInput({ value: typeof v === 'number' ? ar(v) : v ?? '', key: 'f' + key + r.id, label: RFIELDS[key].label, placeholder: RFIELDS[key].ph || fields[key] || '', onValue: (val) => { r[key] = val; }, ...extra });
-    if (RFIELDS[key].numeric) inp.setAttribute('inputmode', 'numeric');
-    return row(key, inp);
-  };
+  const txt = (key) => row(key, receiptText(m, r, key, 'f'));
   const form = h('section', { class: 'card card-pad receipt-form' },
     h('h2', { class: 'with-icon' }, icon('edit'), 'بيانات الإيصال'),
     h('div', { class: 'form-row' }, h('span', { class: 'label' }, 'المبلغ'),
@@ -752,7 +757,7 @@ function receiptScreen(m, id) {
       !p || r.amountFrom === 'custom'
         ? numberInput({ value: r.amount, key: 'fa' + r.id, label: 'المبلغ', full: true, onValue: (n) => { r.amount = n; } })
         : liveText(() => pounds(receiptAmount(m, r)), 'strong', 'form-amount')),
-    row('tenant', textInput({ value: r.tenant || '', key: 'ft' + r.id, label: RFIELDS.tenant.label, placeholder: p ? p.name : 'الاسم بالكامل', onValue: (v) => { r.tenant = v; } })),
+    txt('tenant'),
     h('div', { class: 'two' }, txt('what'), txt('number')),
     row('location', textInput({ value: state.building.address, key: 'fl' + r.id, label: RFIELDS.location.label, onValue: (v) => { state.building.address = v; } })),
     h('div', { class: 'two' }, txt('period'), txt('day')),

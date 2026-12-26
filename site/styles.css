@@ -63,7 +63,7 @@ body {
   margin: 0; min-height: 100dvh; background: var(--background); color: var(--foreground);
   font-family: Vazir, system-ui, sans-serif; font-weight: 400; line-height: 1.65;
   -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none;
-  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: antialiased;
 }
 button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }
 button { -webkit-user-select: none; user-select: none; }
@@ -346,7 +346,8 @@ dialog.wide { width: calc(100vw - 1rem); max-width: 60rem; }
 .month-switch h1 { flex: 1; text-align: center; font-size: 1.3rem; }
 .view-switch { position: sticky; top: calc(3.6rem + env(safe-area-inset-top)); z-index: 4; }
 .quick { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-.quick .btn { justify-content: flex-start; min-height: 3.25rem; }
+.quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.quick .btn { justify-content: flex-start; min-height: 3.25rem; min-width: 0; white-space: normal; text-align: start; line-height: 1.3; }
 .card-title-row { display: flex; align-items: center; gap: .5rem; }
 .input.bare { border-color: transparent; background: transparent; padding-inline: .25rem; margin-inline: -.25rem; min-height: 2.5rem; }
 .input.bare:focus { border-color: var(--input); background: var(--card); }
@@ -396,3 +397,16 @@ dialog.wide { width: calc(100vw - 1rem); max-width: 60rem; }
 #toast.has-action { padding-block: .5rem; }
 #toast .btn .svg { width: 16px; height: 16px; }
 .bill > .hint { margin-top: -.35rem; }
+
+/* Receipt card: share, print and edit on one row. */
+.receipt-card .card-foot { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: .5rem; }
+.receipt-card .card-foot .btn { padding-inline: .5rem; min-width: 0; }
+/* While the on-paper editor is open, the same form below would show twice. */
+.screen.docked .receipt-form, .screen.docked .sheet-help ~ * { display: none; }
+/* Print-all stays in reach above the tabs. */
+.tab-action {
+  position: sticky; bottom: calc(3.6rem + 1px + env(safe-area-inset-bottom)); z-index: 4;
+  margin: 0 -1rem; padding: .75rem 1rem; background: var(--background); border-top: 1px solid var(--border);
+}
+.screen:has(> .tab-action) { padding-bottom: calc(3.6rem + 1px + env(safe-area-inset-bottom)); }
+@media print { .tab-action { display: none; } }
