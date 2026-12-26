@@ -1,11 +1,11 @@
 // Keeps the app working without internet. Saved months live in the page's own storage,
 // which a new version of this file never touches.
-const VERSION = 'imara-v5';
+const VERSION = 'imara-v6';
 const FILES = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'lib/arabic.js', 'lib/model.js', 'lib/store.js', 'lib/link.js', 'lib/receipt.js',
   'fonts/vazir-400.woff2', 'fonts/vazir-500.woff2', 'fonts/vazir-600.woff2', 'fonts/kufi-700.woff2',
-  'fonts/ruqaa-400.woff2', 'fonts/ruqaa-700.woff2',
+  'fonts/ruqaa-400.woff2',
   'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
@@ -21,28 +21,19 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
-  // The page itself: try the network briefly so updates arrive, fall back to the saved copy offline.
-  if (req.mode === 'navigate') {
-    e.respondWith((async () => {
-      const cache = await caches.open(VERSION);
-      try {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 3500);
-        const res = await fetch(req, { signal: ctrl.signal });
-        clearTimeout(t);
-        if (res.ok) cache.put('index.html', res.clone());
-        return res;
-      } catch {
-        return (await cache.match('index.html')) || (await cache.match('./')) || Response.error();
-      }
-    })());
-    return;
-  }
-  // Everything else: saved copy first, refreshed in the background.
+  // Everything opens from the saved copy at once, even with no internet. A new version
+  // arrives as a whole when this file changes (new cache name), and the page offers to switch.
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
-    const hit = await cache.match(req, { ignoreSearch: true });
-    const net = fetch(req).then((res) => { if (res.ok) cache.put(req, res.clone()); return res; }).catch(() => null);
-    return hit || (await net) || Response.error();
+    const key = req.mode === 'navigate' ? 'index.html' : req;
+    const hit = await cache.match(key, { ignoreSearch: true });
+    if (hit) return hit;
+    try {
+      const res = await fetch(req);
+      if (res.ok && req.mode !== 'navigate') cache.put(req, res.clone());
+      return res;
+    } catch {
+      return (await cache.match('./')) || Response.error();
+    }
   })());
 });
