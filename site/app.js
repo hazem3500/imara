@@ -22,6 +22,7 @@ let state = null;
 let monthId = null;
 let route = { view: 'home' };
 let peopleView = 'list';
+let zoomed = false;
 let live = [];
 const undoStack = [];
 let editing = null;
@@ -98,6 +99,7 @@ function snapshotForUndo() {
 
 /** A change made with a button: one undo step, saved at once, screen redrawn. */
 function change(fn, { redraw = true } = {}) {
+  hideToast();
   snapshotForUndo();
   editing = null;
   fn();
@@ -107,7 +109,7 @@ function change(fn, { redraw = true } = {}) {
 
 /** A change while typing: one undo step per field, saved shortly after. */
 function typing(fieldKey, fn) {
-  if (editing !== fieldKey) { snapshotForUndo(); editing = fieldKey; }
+  if (editing !== fieldKey) { hideToast(); snapshotForUndo(); editing = fieldKey; }
   fn();
   live.forEach((f) => f());
   clearTimeout(saveTimer);
@@ -162,10 +164,12 @@ function scheduleMirror() {
 }
 
 let toastTimer;
+function hideToast() { clearTimeout(toastTimer); toastEl.classList.remove('show'); }
 function toast(msg, action, ms = 5000) {
   clearTimeout(toastTimer);
   toastEl.replaceChildren(h('span', {}, msg));
-  if (action) toastEl.append(h('button', { class: 'btn sm', onclick: () => { toastEl.classList.remove('show'); action.fn(); } }, action.label));
+  if (action) toastEl.append(h('button', { class: 'btn sm primary', onclick: () => { hideToast(); action.fn(); } }, action.undo ? icon('undo') : null, action.label));
+  toastEl.classList.toggle('has-action', !!action);
   toastEl.classList.add('show');
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
 }
@@ -378,13 +382,16 @@ function newMonth() {
     monthId = next.id;
   }, { redraw: false });
   go('bills');
-  toast('بدأنا ' + monthTitle(next) + '. اكتب الفواتير الجديدة.', { label: 'تراجع', fn: undo }, 7000);
+  // Undoing only takes back the new month itself; the note goes away at the first edit.
+  const mark = undoStack.length;
+  toast('بدأنا ' + monthTitle(next) + '.', { label: 'تراجع', undo: true, fn: () => { if (undoStack.length === mark) undo(); } }, 7000);
 }
 
 // ----- bills tab -----
 function billsScreen(m) {
   const cards = m.bills.map((b, bi) => {
     const col = m.columns.find((c) => c.bill === b.id);
+    const hintNums = (b.hint || []).filter((x) => typeof x === 'number');
     return h('section', { class: 'card card-pad bill' },
       h('div', { class: 'card-title-row' },
         textInput({ value: b.label, key: 'bl' + b.id, label: 'اسم الفاتورة', cls: 'title bare', onValue: (v) => { b.label = v; if (col) col.label = v; } }),
@@ -397,7 +404,6 @@ function billsScreen(m) {
           h('div', { class: 'eq-cell' },
             numberInput({
               value: v, key: `bill-${b.id}-${i}`, label: `${b.label} رقم ${ar(i + 1)}`,
-              placeholder: typeof b.hint?.[i] === 'number' ? ar(b.hint[i]) : '',
               onValue: (n) => { b.amounts[i] = n; },
               onEmptyBlur: i > 0 ? () => change(() => b.amounts.splice(i, 1)) : null,
             })),
@@ -405,10 +411,11 @@ function billsScreen(m) {
         h('span', { class: 'op' }, '÷'),
         h('div', { class: 'eq-cell small-cell' },
           numberInput({ value: b.divideBy, key: 'bd' + b.id, label: 'تتقسم على كام', onValue: (n) => { b.divideBy = n || 0; } }))),
+      hintNums.length ? h('div', { class: 'hint' }, 'الشهر اللي فات: ', hintNums.map(ar).join(' + ')) : null,
       h('div', { class: 'bill-foot' },
         liveText(() => (billFilled(b) ? billSum(b) : ''), 'span', 'calc'),
         h('div', { class: 'bill-tools' },
-          h('button', { class: 'btn ghost sm', onclick: () => { change(() => b.amounts.push(null)); } }, icon('plus'), 'رقم تاني'),
+          h('button', { class: 'btn ghost sm icon', 'aria-label': 'رقم فاتورة تاني', title: 'رقم فاتورة تاني', onclick: () => { change(() => b.amounts.push(null)); } }, icon('plus')),
           h('button', { class: 'btn ghost sm icon', 'aria-label': 'امسح الفاتورة', onclick: () => removeBill(m, bi) }, icon('trash')))),
     );
   });
@@ -438,7 +445,7 @@ function removeBill(m, i) {
     const ci = m.columns.findIndex((c) => c.bill === b.id);
     if (ci >= 0) m.columns.splice(ci, 1);
   });
-  toast(`اتمسحت فاتورة «${b.label}»`, { label: 'رجّعها', fn: undo }, 8000);
+  toast(`اتمسحت فاتورة «${b.label}»`, { label: 'رجّعها', fn: undo, undo: true }, 10000);
 }
 
 // ----- people tab: list or the paper table -----
@@ -529,7 +536,7 @@ function personScreen(m, id) {
           const name = p.name || 'الساكن';
           change(() => { m.people.splice(idx, 1); m.receipts = m.receipts.filter((r) => r.personId !== p.id); }, { redraw: false });
           back();
-          toast(`اتمسح «${name}» من ${monthTitle(m)}`, { label: 'رجّعه', fn: undo }, 9000);
+          toast(`اتمسح «${name}» من ${monthTitle(m)}`, { label: 'رجّعه', fn: undo, undo: true }, 10000);
         } }, icon('trash'), 'امسح الساكن ده من الشهر'))),
     doneFoot(),
   );
@@ -558,7 +565,7 @@ function columnsScreen(m) {
         h('button', { class: 'btn sm', disabled: i === m.columns.length - 1, onclick: () => change(() => { m.columns.splice(i, 1); m.columns.splice(i + 1, 0, c); }) }, icon('left'), 'شمال'),
         h('button', { class: 'btn sm ghost destructive', onclick: () => {
           change(() => { m.columns.splice(i, 1); if (bill) m.bills = m.bills.filter((b) => b !== bill); });
-          toast(`اتمسح عمود «${c.label}»`, { label: 'رجّعه', fn: undo }, 8000);
+          toast(`اتمسح عمود «${c.label}»`, { label: 'رجّعه', fn: undo, undo: true }, 10000);
         } }, icon('trash'), 'امسح')));
   });
   return h('main', { class: 'screen' },
@@ -594,6 +601,8 @@ function receiptsScreen(m) {
   return h('main', { class: 'screen' },
     topBar(monthTitle(m), { tab: true }),
     pageHead(null, 'الإيصالات'),
+    missingBillsNote(m),
+    copyReminder(m),
     list.length ? list : h('div', { class: 'card card-pad center muted' }, 'مفيش إيصالات الشهر ده لسه.'),
     m.receipts.length > 1 ? h('button', { class: 'btn primary lg block', onclick: () => printReceipts(m, m.receipts) }, icon('print'), 'اطبع كل الإيصالات (', ar(3), ' في الورقة)') : null,
     h('div', { class: 'quick' },
@@ -750,34 +759,29 @@ function receiptScreen(m, id) {
     h('div', { class: 'two' }, txt('from'), txt('to')),
   );
 
+  const scroller = h('div', { class: 'sheet-scroll' + (zoomed ? ' zoomed' : '') }, sheet);
+  const zoomBtn = h('button', { class: 'btn sm', 'aria-pressed': String(zoomed), onclick: () => {
+    zoomed = !zoomed;
+    scroller.classList.toggle('zoomed', zoomed);
+    zoomBtn.setAttribute('aria-pressed', String(zoomed));
+    zoomBtn.replaceChildren(icon('zoom'), zoomed ? 'صغّر' : 'كبّر');
+  } }, icon('zoom'), zoomed ? 'صغّر' : 'كبّر');
+
   return h('main', { class: 'screen' },
     topBar('الإيصال'),
-    h('div', { class: 'sheet-scroll' }, sheet),
-    h('div', { class: 'sheet-help' }, h('span', { class: 'muted small' }, 'اكتب على الإيصال أو في البيانات تحت.'),
-      h('button', { class: 'btn ghost sm', onclick: () => showBig(m, r) }, icon('zoom'), 'كبّر')),
+    scroller,
+    h('div', { class: 'sheet-help' }, h('span', { class: 'muted small' }, 'اكتب على الإيصال أو في البيانات تحت.'), zoomBtn),
     form,
     h('p', { class: 'muted small' }, p ? `مربوط بـ «${p.name}» في الجدول، والمبلغ بيتغيّر معاه.` : 'الإيصال ده مش في الجدول، ومش بيدخل في إجمالي الشهر.'),
     h('button', { class: 'btn ghost destructive sm', onclick: () => {
       change(() => { m.receipts = m.receipts.filter((x) => x !== r); }, { redraw: false });
       back();
-      toast('اتمسح الإيصال', { label: 'رجّعه', fn: undo }, 8000);
+      toast('اتمسح الإيصال', { label: 'رجّعه', fn: undo, undo: true }, 10000);
     } }, icon('trash'), 'امسح الإيصال'),
     h('div', { class: 'foot' }, h('div', { class: 'actions' },
       h('button', { class: 'btn primary lg', onclick: () => shareReceipt(m, r) }, icon('share'), 'ابعت صورة'),
       h('button', { class: 'btn lg', onclick: () => printReceipt(m, r) }, icon('print'), 'اطبع'))),
   );
-}
-
-async function showBig(m, r) {
-  await fontsReady();
-  const img = h('img', { src: receiptCanvas(document, receiptFields(state, m, r), 2.5).toDataURL('image/png'), alt: 'الإيصال' });
-  const dlg = h('dialog', { class: 'sheet wide' },
-    h('div', { class: 'big-scroll' }, img),
-    h('p', { class: 'small' }, 'حرّك الإيصال يمين وشمال عشان تقراه.'),
-    h('button', { class: 'btn lg block', onclick: () => dlg.close() }, 'تمام'));
-  dlg.addEventListener('close', () => dlg.remove());
-  document.body.append(dlg);
-  dlg.showModal();
 }
 
 async function receiptBlob(m, r) {
@@ -790,7 +794,9 @@ function fileName(m, r) {
   return `ايصال-${(receiptTenant(m, r) || 'ايجار').replace(/\s+/g, '-')}-${m.id}.png`;
 }
 
-async function shareReceipt(m, r) {
+function shareReceipt(m, r) { checkBills(m, [r], () => doShareReceipt(m, r)); }
+async function doShareReceipt(m, r) {
+  markSent(m);
   const blob = await receiptBlob(m, r);
   const file = new File([blob], fileName(m, r), { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -808,10 +814,52 @@ async function shareReceipt(m, r) {
   dlg.addEventListener('close', () => URL.revokeObjectURL(url));
 }
 
-async function printReceipt(m, r) { return printReceipts(m, [r]); }
+function printReceipt(m, r) { printReceipts(m, [r]); }
+
+/** Bills of this month that are still empty, by name. */
+function missingBills(m) { return m.bills.filter((b) => !billFilled(b)).map((b) => b.label || 'فاتورة'); }
+const andList = (names) => (names.length < 2 ? names.join('') : names.slice(0, -1).join('، ') + ' و' + names.at(-1));
+const needsBills = (m, list) => list.some((r) => r.personId && (r.amountFrom || 'total') === 'total');
+
+function missingBillsNote(m) {
+  const miss = missingBills(m);
+  if (!miss.length || !needsBills(m, m.receipts)) return null;
+  return h('section', { class: 'card card-pad note warn' },
+    h('p', {}, h('strong', {}, `لسه ${miss.length > 1 ? 'فواتير' : 'فاتورة'} ${andList(miss)} فاضية.`), ' المبالغ في الإيصالات هتطلع أقل من الحقيقة لحد ما تتكتب.'),
+    h('button', { class: 'btn sm', onclick: () => go('bills') }, icon('edit'), 'اكتب الفواتير'));
+}
+
+/** Asks first when a bill is still empty, so nobody sends receipts that are too low. */
+function checkBills(m, list, then) {
+  const miss = missingBills(m);
+  if (!miss.length || !needsBills(m, list)) return then();
+  askChoice({
+    title: `لسه ${miss.length > 1 ? 'فواتير' : 'فاتورة'} ${andList(miss)} فاضية`,
+    body: 'المبلغ في الإيصال هيطلع أقل من الحقيقة. اكتب الفاتورة الأول؟',
+    keep: 'اكتب الفاتورة الأول',
+    take: 'كمّل كده',
+    onKeep: () => go('bills'),
+    onTake: then,
+  });
+}
+
+// After the month's receipts go out, a gentle nudge to keep a copy somewhere else.
+const sentKey = (m) => 'imara.sent.' + m.id;
+function markSent(m) { if (!localStorage.getItem(sentKey(m))) localStorage.setItem(sentKey(m), 'sent'); }
+function copyReminder(m) {
+  if (localStorage.getItem(sentKey(m)) !== 'sent') return null;
+  const done = () => { localStorage.setItem(sentKey(m), 'done'); card.remove(); };
+  const card = h('section', { class: 'card card-pad note' },
+    h('div', { class: 'card-title-row' }, h('p', { class: 'grow' }, 'الإيصالات خرجت. ابعت نسخة من الحسابات لنفسك على واتساب عشان ما تضيعش لو التليفون ضاع.'),
+      h('button', { class: 'btn ghost sm icon', 'aria-label': 'مش دلوقتي', onclick: done }, icon('x'))),
+    h('button', { class: 'btn primary block', onclick: async () => { await shareCopy(); done(); } }, icon('share'), 'ابعت نسخة'));
+  return card;
+}
 
 /** Three receipts to an A4 page, each with a dashed cut line and corner marks. */
-async function printReceipts(m, list) {
+function printReceipts(m, list) { checkBills(m, list, () => doPrintReceipts(m, list)); }
+async function doPrintReceipts(m, list) {
+  markSent(m);
   await fontsReady();
   const slots = list.map((r) => h('div', { class: 'slot' },
     h('i', { class: 'cm tl' }), h('i', { class: 'cm tr' }), h('i', { class: 'cm bl' }), h('i', { class: 'cm br' }),
@@ -944,7 +992,7 @@ function replaceWith(incoming, reason) {
     route = { view: 'home' };
   });
   store.markSeen(fingerprint(incoming));
-  toast('اتفتحت النسخة.', { label: 'تراجع', fn: undo }, 9000);
+  toast('اتفتحت النسخة.', { label: 'تراجع', fn: undo, undo: true }, 9000);
 }
 
 function askChoice({ title, body, keep, take, onTake, onKeep }) {
@@ -983,8 +1031,19 @@ function offerImport(incoming, source) {
   });
 }
 
+// Chrome on Android offers a real install button; keep its prompt for our own button.
+let installPrompt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; if (route.view === 'more') render(); });
+addEventListener('appinstalled', () => { installPrompt = null; localStorage.setItem('imara.hideInstall', '1'); });
+
 function installHint() {
   if (standalone || localStorage.getItem('imara.hideInstall')) return null;
+  if (installPrompt) {
+    return h('section', { class: 'card card-pad' },
+      h('h2', { class: 'with-icon' }, icon('phone'), 'حطها على الشاشة الرئيسية'),
+      h('p', { class: 'muted small' }, 'عشان تفتحها بسهولة كل شهر وتشتغل من غير نت.'),
+      h('button', { class: 'btn primary block', onclick: async () => { const pr = installPrompt; installPrompt = null; pr.prompt(); await pr.userChoice.catch(() => {}); render(); } }, icon('download'), 'ثبّت التطبيق'));
+  }
   const steps = isIOS
     ? 'في سفاري: دوس على زرار المشاركة وبعدين «إضافة إلى الشاشة الرئيسية». لو فاتحها من واتساب، افتحها الأول في سفاري.'
     : 'في كروم: دوس على النقط التلاتة فوق وبعدين «إضافة إلى الشاشة الرئيسية».';
