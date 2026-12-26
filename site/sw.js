@@ -1,11 +1,10 @@
 // Keeps the app working without internet. Saved months live in the page's own storage,
 // which a new version of this file never touches.
-const VERSION = 'imara-v1';
+const VERSION = 'imara-v2';
 const FILES = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'lib/arabic.js', 'lib/model.js', 'lib/store.js', 'lib/link.js', 'lib/receipt.js',
-  'fonts/kufi-400.woff2', 'fonts/kufi-600.woff2', 'fonts/kufi-700.woff2',
-  'fonts/kufi-latin-400.woff2', 'fonts/kufi-latin-700.woff2',
+  'fonts/vazir-400.woff2', 'fonts/vazir-500.woff2', 'fonts/vazir-600.woff2', 'fonts/kufi-700.woff2',
   'fonts/ruqaa-400.woff2', 'fonts/ruqaa-700.woff2',
   'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];

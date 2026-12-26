@@ -99,3 +99,10 @@ test('fingerprint ignores the save time only', () => {
   b.months[0].people[0].cells.rent = 251;
   assert.notEqual(fingerprint(a), fingerprint(b));
 });
+
+import { arabicDigits } from '../site/lib/receipt.js';
+test('receipt values always show Arabic digits', () => {
+  assert.equal(arabicDigits('12/3'), '١٢/٣');
+  assert.equal(arabicDigits('۴۵ شارع'), '٤٥ شارع');
+  assert.equal(arabicDigits('٧ ب'), '٧ ب');
+});
