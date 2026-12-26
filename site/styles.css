@@ -346,7 +346,7 @@ dialog.wide { width: calc(100vw - 1rem); max-width: 60rem; }
 .step-mark.now { border-color: var(--foreground); color: var(--foreground); }
 .month-switch { display: flex; align-items: center; gap: .25rem; }
 .month-switch h1 { flex: 1; text-align: center; font-size: 1.3rem; }
-.view-switch { position: sticky; top: calc(3.6rem + env(safe-area-inset-top)); z-index: 4; }
+.view-switch { position: relative; }
 .quick { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .quick .btn { justify-content: flex-start; min-height: 3.25rem; min-width: 0; white-space: normal; text-align: start; line-height: 1.3; }
