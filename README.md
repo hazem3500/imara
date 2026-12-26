@@ -29,4 +29,4 @@ Tests use an invented building. Real names and amounts never go in this repo.
 
 ## Hosting
 
-Cloudflare Pages project `oz-imara` at https://imara.zem.cool, open without a login. A Kody job publishes `site/` whenever `main` moves.
+GitHub Pages at https://hazem3500.github.io/imara/, open to anyone. The Publish workflow runs the tests and copies `site/` to the `gh-pages` branch whenever `main` moves.
