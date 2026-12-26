@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f7f7f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131315" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="العمارة">
+<meta name="format-detection" content="telephone=no">
+<title>العمارة · حسابات الشهر</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/vazir-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/vazir-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<link rel="modulepreload" href="lib/arabic.js">
+<link rel="modulepreload" href="lib/model.js">
+<link rel="modulepreload" href="lib/store.js">
+<link rel="modulepreload" href="lib/link.js">
+<link rel="modulepreload" href="lib/receipt.js">
+</head>
+<body>
+<div id="app" aria-live="polite"><p class="boot">العمارة…</p></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="print-area" aria-hidden="true"></div>
+<noscript><p class="boot">التطبيق محتاج JavaScript يكون شغّال.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
